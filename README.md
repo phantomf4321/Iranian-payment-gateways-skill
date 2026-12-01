@@ -1,5 +1,7 @@
 # Iranian Payment Gateways
 
+This branch adds **Aqaye Pardakht (آقای پرداخت) · v2 JSON**. Set `PAYMENTS_PROVIDER=aqayepardakht` and follow the [Aqaye Pardakht integration and protocol guide](.agents/skills/iranian-payment-gateways/references/providers/aqayepardakht.md).
+
 A Codex skill for integrating Iranian hosted checkout into Python/Django applications,
 including applications with a separate Next.js frontend. Zarinpal is included by
 default. Each `gateway/<provider>` branch adds one Django adapter, its callback
