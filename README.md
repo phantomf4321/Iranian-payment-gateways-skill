@@ -1,96 +1,149 @@
-# Iranian Payment Gateways
+# Iranian Payment Gateways — Codex Skill
 
-A reusable Codex skill for integrating, debugging, testing and auditing Zarinpal
-payments in existing applications. **Implemented: Zarinpal.** Phase 1 prioritizes
-Python 3.12 / Django 5.2, including backends with a separate Next.js frontend.
+## اسکیل اتصال درگاه پرداخت ایرانی به Django و Next.js
 
-The repository provides one skill with an actionable discovery workflow, source
-references, configuration/integration validators, and executable Django reference
-assets. It does not generate a complete SaaS app. Other gateways/framework
-adapters, refunds, settlements, payouts, subscriptions and split payments are not
-implemented. Integrating an existing subscription's fulfillment is supported
-through the application's own business hook.
+**Iranian Payment Gateways** یک اسکیل برای Codex است که به اتصال، بررسی، رفع خطا و تست درگاه پرداخت در پروژه‌های Python و Django کمک می‌کند. مسیر پرداخت شامل ایجاد درخواست، بازگشت از درگاه، تأیید سمت سرور و جلوگیری از تحویل تکراری سفارش است. برای پروژه‌های Django + Next.js، پردازش مالی در بک‌اند انجام می‌شود.
 
-## Install and invoke
+درگاه‌های این مخزن شامل **زرین‌پال، آیدی‌پی، وندار، نکست‌پی، پی‌پینگ و آقای پرداخت** هستند. پیاده‌سازی هر درگاه در شاخهٔ مخصوص آن قرار دارد. راهنمای حاضر روی `master`، نقطهٔ شروع انتخاب و نصب است.
 
-Use the existing selected repository, `phantomf4321/Iranian-payment-gateways-skill`.
-The skill's name is `iranian-payment-gateways`; the existing GitHub repository has
-not been renamed. Phase 1 is distributed from **`zarinpal`**, with `master` kept
-as the unchanged baseline.
+[English installation and usage guide](docs/USAGE.en.md) · [مجوز Apache-2.0](LICENSE) · [منابع و مجوز لوگوها](docs/assets/SOURCES.md)
 
-In Codex with the official skill-installer available, request:
+## انتخاب درگاه و برنچ مناسب
 
-```text
-Use $skill-installer to install the skill at
-https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/zarinpal/.agents/skills/iranian-payment-gateways
-```
+| لوگو | درگاه و نسخهٔ پیاده‌سازی‌شده | شاخه | راهنمای فنی |
+| --- | --- | --- | --- |
+| <img src="https://github.com/ZarinPal.png?size=80" width="48" alt="لوگوی زرین‌پال Zarinpal"> | زرین‌پال — v4 | [zarinpal](https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/zarinpal) | [Zarinpal API](https://github.com/phantomf4321/Iranian-payment-gateways-skill/blob/zarinpal/.agents/skills/iranian-payment-gateways/references/zarinpal-api.md) |
+| <img src="docs/assets/idpay.svg" width="48" alt="لوگوی آیدی‌پی IDPay"> | آیدی‌پی — v1.1 | [gateway/idpay](https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/gateway/idpay) | [راهنمای IDPay](https://github.com/phantomf4321/Iranian-payment-gateways-skill/blob/gateway/idpay/.agents/skills/iranian-payment-gateways/references/providers/idpay.md) |
+| <img src="docs/assets/vandar.png" width="48" alt="لوگوی وندار Vandar"> | وندار — IPG v3 | [gateway/vandar](https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/gateway/vandar) | [راهنمای Vandar](https://github.com/phantomf4321/Iranian-payment-gateways-skill/blob/gateway/vandar/.agents/skills/iranian-payment-gateways/references/providers/vandar.md) |
+| <img src="docs/assets/nextpay.png" width="48" alt="لوگوی نکست‌پی NextPay"> | نکست‌پی — Classic HTTP | [gateway/nextpay](https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/gateway/nextpay) | [راهنمای NextPay](https://github.com/phantomf4321/Iranian-payment-gateways-skill/blob/gateway/nextpay/.agents/skills/iranian-payment-gateways/references/providers/nextpay.md) |
+| <img src="docs/assets/payping.png" width="42" alt="لوگوی پی‌پینگ PayPing"> | پی‌پینگ — v3 | [gateway/payping](https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/gateway/payping) | [راهنمای PayPing](https://github.com/phantomf4321/Iranian-payment-gateways-skill/blob/gateway/payping/.agents/skills/iranian-payment-gateways/references/providers/payping.md) |
+| <img src="https://github.com/aqayepardakht.png?size=80" width="48" alt="لوگوی آقای پرداخت Aqaye Pardakht"> | آقای پرداخت — v2 JSON | [gateway/aqayepardakht](https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/gateway/aqayepardakht) | [راهنمای Aqaye Pardakht](https://github.com/phantomf4321/Iranian-payment-gateways-skill/blob/gateway/aqayepardakht/.agents/skills/iranian-payment-gateways/references/providers/aqayepardakht.md) |
 
-The official installer accepts repository/path/ref selections, installs the
-directory under Codex's skills directory, and makes it available on the next
-turn. Do not install the repository root as the skill. Alternatively, clone
-the `zarinpal` branch and copy the **entire**
-`.agents/skills/iranian-payment-gateways` directory into your target project's
-`.agents/skills/` (preserve existing skills; do not overwrite one without review).
-Open that project in Codex. In this repository the project skill is already in
-its discovery path; this does not imply it is globally installed.
+- `master` راهنمای عمومی و پیاده‌سازی پایهٔ زرین‌پال را دارد.
+- `zarinpal` شاخهٔ اختصاصی زرین‌پال است.
+- هر شاخهٔ `gateway/<provider>` شامل زرین‌پال و **یک درگاه اضافه** است؛ هر پنج درگاه اضافه در یک شاخه تجمیع نشده‌اند.
+- در شاخه‌های `gateway/*`، مقدار پیش‌فرض `PAYMENTS_PROVIDER` برابر `zarinpal` است. درگاه جدید را با تنظیم صریح آن در Django فعال کنید. در نسخهٔ پایهٔ `master` و `zarinpal` این انتخاب‌گر وجود ندارد.
+- برای هر URL mount یک درگاه فعال تنظیم می‌شود. ارائهٔ هم‌زمان چند درگاه، نیازمند تنظیمات و مسیرهای مجزا در برنامهٔ مقصد است. هنگام تغییر درگاه، تراکنش‌های باز و تنظیمات قبلی را تا پایان تأیید یا تطبیق مالی نگه دارید.
 
-Example invocations:
+نکست‌پی در این مخزن از قرارداد Classic HTTP و آقای پرداخت از v2 استفاده می‌کنند. سازگاری حساب پذیرندگی خود را با همین نسخه بررسی کنید. منابع رسمی و revisionهای بررسی‌شده در راهنمای هر شاخه ثبت شده‌اند.
+
+## نصب اسکیل در Codex
+
+### روش اول — نصب با Skill Installer
+
+اگر اسکیل رسمی `skill-installer` در محیط Codex شما موجود است، این درخواست را بدهید. استفاده از `ref` جداگانه، نام شاخهٔ دارای `/` را دقیق مشخص می‌کند.
 
 ```text
-Use $iranian-payment-gateways to integrate Zarinpal into this Django project.
-Use $iranian-payment-gateways to inspect and fix the payment verification flow.
-Use $iranian-payment-gateways to implement payment initiation and callback handling in my Django + Next.js application.
-Use $iranian-payment-gateways to audit duplicate payment fulfillment risks.
-Use $iranian-payment-gateways برای اتصال درگاه پرداخت زرین‌پال.
-Use $iranian-payment-gateways برای بررسی و اصلاح درگاه زرین‌پال.
+Use $skill-installer to install from repository
+phantomf4321/Iranian-payment-gateways-skill
+with ref gateway/idpay
+and path .agents/skills/iranian-payment-gateways.
+Preserve any existing installation and report conflicts before replacing it.
 ```
 
-## Contents
+برای درگاه دیگر، `ref` را از جدول بالا جایگزین کنید. نام اسکیل در همهٔ شاخه‌ها `iranian-payment-gateways` است. پس از نصب، طبق راهنمای نصب‌کننده یک نشست جدید Codex باز کنید تا اسکیل کشف شود.
+
+### روش دوم — نصب داخل پروژه
+
+این نمونه شاخهٔ آیدی‌پی را دریافت می‌کند. مقصد دستور آخر ریشهٔ **پروژهٔ Django شما** است.
+
+```sh
+git clone --branch gateway/idpay --single-branch \
+  https://github.com/phantomf4321/Iranian-payment-gateways-skill.git \
+  iranian-payment-gateways-idpay
+cd /path/to/your-django-project
+mkdir -p .agents/skills
+```
+
+تمام پوشهٔ `.agents/skills/iranian-payment-gateways` از checkout دریافت‌شده را به `.agents/skills/` پروژه کپی کنید. پیش از کپی، وجود نسخهٔ قبلی را بررسی کنید و فایل‌های محلی را حفظ کنید. تنها کپی کردن `SKILL.md` کافی نیست؛ اسکریپت‌ها، referenceها و assetها نیز لازم هستند.
+
+سپس همان پروژه را در Codex باز کنید. اجرای Codex در checkout خود این مخزن نیز اسکیل محلی را در مسیر کشف قرار می‌دهد. نصب اسکیل، مرحلهٔ سازگار کردن قالب‌های پرداخت با برنامه را جایگزین نمی‌کند.
+
+## نمونهٔ استفاده و پرامپت فارسی و انگلیسی
 
 ```text
-.agents/skills/iranian-payment-gateways/
-  SKILL.md                     # One authoritative skill definition
-  agents/openai.yaml           # Codex UI metadata
-  references/                  # Architecture, API evidence, lifecycle, security,
-                               # Django/Next.js integration and troubleshooting
-  scripts/                     # Skill, config and integration validation
-  assets/templates/django/     # Adapter, service, models/migration, views, URLs,
-                               # read-only admin, env example and payment tests
-tests/                         # Harness and validator regression tests
+Use $iranian-payment-gateways to integrate IDPay into this Django project.
+Inspect existing orders, payments, authentication and settings first.
+Use the gateway/idpay branch assets and verify the flow with mocked HTTP tests.
 ```
 
-## Django integration
+```text
+با $iranian-payment-gateways درگاه وندار را به این پروژهٔ Django و Next.js وصل کن.
+ابتدا مدل سفارش، قیمت سمت سرور، احراز هویت و جریان فعلی پرداخت را بررسی کن.
+از منابع شاخهٔ gateway/vandar استفاده کن و callback و جلوگیری از تحویل تکراری را تست کن.
+```
 
-Let Codex inspect and reuse existing payments/orders first. If a new app is
-needed, adapt the assets as `payments`, wire the order loader and optional
-same-database fulfillment hook, configure URLs/auth/CSRF, and review migrations.
-Templates are reference implementations, not safe to copy into every app
-unchanged. See the skill's `references/django-integration.md` for the complete
-hook contract, settings mapping and concise Next.js example.
+```text
+Use $iranian-payment-gateways to audit duplicate fulfillment risks in my Zarinpal callbacks.
+```
 
-| Setting | Purpose |
-| --- | --- |
-| `ZARINPAL_MERCHANT_ID` | Backend-only UUID from secure merchant configuration |
-| `ZARINPAL_SANDBOX` | Explicit true/false selection; never Python truthiness of strings |
-| `PAYMENT_CALLBACK_URL` | Fixed public HTTPS Django callback (localhost HTTP only in sandbox) |
-| `PAYMENT_CURRENCY` | IRR only at persistence and transport boundaries |
-| `PAYMENT_MIN_AMOUNT_IRR`, `PAYMENT_MAX_AMOUNT_IRR` | Local integer policy; confirm merchant-specific limits |
-| `PAYMENTS_ORDER_LOADER` | Required Django setting: import path to existing-order hook |
-| `PAYMENTS_FULFILL` | Optional Django setting: same-database fulfillment hook |
+```text
+با $iranian-payment-gateways علت UNKNOWN شدن پرداخت‌های پی‌پینگ را بررسی کن.
+مسیر callback، مبلغ ذخیره‌شده و نتیجهٔ تأیید سرور را با تست شبیه‌سازی‌شده بررسی کن.
+```
 
-Environment variables are not loaded automatically: map them through your
-project's settings loader. No real credentials are needed for tests. The
-template `.env.example` uses an inert UUID and cannot authorize payments.
+درخواست خود را با نام درگاه، فریم‌ورک، نوع کار و رفتار مورد انتظار بیان کنید. کلید واقعی پذیرندگی، شمارهٔ کارت یا بدنهٔ خام پاسخ مالی را در پرامپت نگذارید.
 
-The backend authorizes the order, freezes integer IRR, creates one gateway request,
-and returns its redirect. Django verifies the callback server-to-server before
-success. Next.js holds no merchant secret and obtains final status from an
-authenticated backend endpoint. Advisory cancellation and transport uncertainty
-do not become false success or an automatic second charge.
+## تنظیمات درگاه‌ها در Django
 
-## Development and checks
+محیط توسعهٔ مرجع از **Python 3.12+، Django 5.2 و httpx** استفاده می‌کند. وابستگی‌های توسعه در `requirements-dev.txt` پین شده‌اند. فایل `.env` خودکار بارگذاری نمی‌شود؛ مقادیر باید با تنظیم‌خوان پروژه به Django settings منتقل شوند.
 
-Run from the repository root; Python 3.12+ is required:
+| درگاه | مقدار `PAYMENTS_PROVIDER` در شاخهٔ gateway | متغیر اعتبارنامه | متغیر محیط آزمایشی | واحد API و callback |
+| --- | --- | --- | --- | --- |
+| زرین‌پال | `zarinpal` | `ZARINPAL_MERCHANT_ID` | `ZARINPAL_SANDBOX` | IRR، `GET /payments/callback/` |
+| آیدی‌پی | `idpay` | `IDPAY_API_KEY` | `IDPAY_SANDBOX` | IRR، `GET` یا `POST /payments/callback/idpay/` |
+| وندار | `vandar` | `VANDAR_API_KEY` | `VANDAR_SANDBOX` | IRR، `GET /payments/callback/vandar/` |
+| نکست‌پی | `nextpay` | `NEXTPAY_API_KEY` | `NEXTPAY_SANDBOX=false` | تومان، `POST /payments/callback/nextpay/` |
+| پی‌پینگ | `payping` | `PAYPING_TOKEN` | `PAYPING_SANDBOX=false` | تومان، `GET` یا `POST /payments/callback/payping/` |
+| آقای پرداخت | `aqayepardakht` | `AQAYEPARDAKHT_PIN` | `AQAYEPARDAKHT_SANDBOX` | تومان، `POST /payments/callback/aqayepardakht/` |
+
+مبالغ داخل مدل‌ها همیشه **عدد صحیح ریال، IRR** هستند. آداپتورهای تومانی فقط در مرز API تبدیل می‌کنند و مبلغ غیرقابل‌تقسیم بر ده را پیش از ایجاد تراکنش رد می‌کنند. قیمت از سفارش سمت سرور گرفته می‌شود.
+
+برای نمونه، تنظیمات آیدی‌پی در پروژهٔ مقصد به این شکل است. این کد به assetهای شاخهٔ `gateway/idpay` وابسته است.
+
+```python
+import os
+from payments.payment_adapter import parse_bool
+
+PAYMENTS_PROVIDER = "idpay"
+IDPAY_API_KEY = os.environ["IDPAY_API_KEY"]
+IDPAY_SANDBOX = parse_bool(os.environ["IDPAY_SANDBOX"])
+PAYMENT_CALLBACK_URL = os.environ["PAYMENT_CALLBACK_URL"]
+PAYMENT_CURRENCY = "IRR"
+PAYMENT_MIN_AMOUNT_IRR = int(os.environ.get("PAYMENT_MIN_AMOUNT_IRR", "10000"))
+PAYMENT_MAX_AMOUNT_IRR = int(os.environ.get("PAYMENT_MAX_AMOUNT_IRR", "1000000000000"))
+PAYMENTS_ORDER_LOADER = "shop.payment_hooks.load_order"
+PAYMENTS_FULFILL = "shop.payment_hooks.fulfill"
+```
+
+`shop.payment_hooks` باید در پروژهٔ شما پیاده‌سازی شود. `PAYMENTS_ORDER_LOADER` الزامی است؛ مالکیت، قفل سفارش، قیمت ریالی و وضعیت قابل‌پرداخت بودن را بررسی می‌کند. `PAYMENTS_FULFILL` اختیاری و مخصوص تغییرات همان دیتابیس است. برای اثرات بیرونی از رویداد پایدار `FulfillmentEvent` و مصرف‌کنندهٔ idempotent استفاده کنید.
+
+`bool("false")` در Python برابر `True` است؛ از `parse_bool` استفاده کنید. نکست‌پی و پی‌پینگ در این آداپتورها sandbox مستند ندارند و حالت `true` را رد می‌کنند. وندار کلید آزمایشی جداگانه با همان میزبان دارد. آقای پرداخت در حالت آزمایشی از PIN مستند `sandbox` استفاده می‌کند.
+
+در شاخه‌های gateway، نمونهٔ هر درگاه در مسیر زیر است. مقدار `<provider>` را با نام شاخه جایگزین کنید.
+
+```text
+.agents/skills/iranian-payment-gateways/assets/templates/django/providers/examples/<provider>/.env.example
+```
+
+نمونهٔ زرین‌پال در `assets/templates/django/.env.example` قرار دارد. اعتبارنامه‌های نمونه فقط برای بررسی آفلاین هستند. callback عملیاتی باید HTTPS ثابت، دامنهٔ ثبت‌شده و مسیر منطبق با برنامه، از جمله اسلش انتهایی، داشته باشد.
+
+## ادغام با پروژهٔ موجود و Next.js
+
+1. مدل‌ها و مسیرهای فعلی سفارش و پرداخت را پیدا کنید. اگر اجزای معادل وجود دارند، assetها را با همان ساختار سازگار کنید.
+2. برای برنامهٔ جدید، پوشهٔ `assets/templates/django` را به‌عنوان `payments` کپی کنید و `payments.apps.PaymentsConfig` را به `INSTALLED_APPS` اضافه کنید. `payments.urls` را زیر `/payments/` قرار دهید.
+3. hookهای مالکیت، قفل سفارش و تحویل را پیاده کنید. migrationها را با schema موجود تطبیق دهید و سپس از فرمان migrate پروژهٔ خود استفاده کنید. ارتقا به شاخه‌های gateway شامل migration `0002_hosted_checkout` است.
+4. فقط `order_reference` را از فرانت‌اند به `POST /payments/initiate/` بفرستید. در احراز هویت session، cookie و CSRF معتبر لازم است. پاسخ شامل `payment_id`، `status` و در صورت آماده بودن، `redirect_url` است.
+5. درگاه به callback بک‌اند برمی‌گردد. بک‌اند تراکنش ذخیره‌شده را پیدا می‌کند و با API درگاه تأیید می‌کند. callback عمومی فقط دریافت درخواست را اعلام می‌کند.
+6. Next.js نتیجهٔ نهایی را از `GET /payments/<payment_id>/` با دسترسی کاربر مالک دریافت می‌کند. `UNKNOWN` نیازمند پیگیری و تطبیق است. فلگ موفقیت مرورگر جای نتیجهٔ تأیید سرور را نمی‌گیرد.
+
+اعتبارنامه‌ها فقط در بک‌اند می‌مانند. از متغیرهای عمومی Next.js برای آن‌ها استفاده نکنید. برای مبدأهای جدا، CORS، CSRF و سیاست cookie را در زیرساخت احراز هویت برنامه تنظیم کنید.
+
+[راهنمای کامل ادغام Django و Next.js](.agents/skills/iranian-payment-gateways/references/django-integration.md) · [چرخهٔ پرداخت](.agents/skills/iranian-payment-gateways/references/payment-lifecycle.md) · [امنیت](.agents/skills/iranian-payment-gateways/references/security.md)
+
+## تست، اعتبارسنجی و توسعه
+
+فرمان‌ها را از ریشهٔ checkout **شاخهٔ انتخاب‌شده** اجرا کنید.
 
 ```sh
 python3 -m venv .venv
@@ -102,87 +155,43 @@ python3 -m venv .venv
 .venv/bin/python -m django makemigrations --check --dry-run --settings=tests.settings
 ```
 
-The default suite uses SQLite and explicitly skips PostgreSQL concurrency tests.
-For the complete suite, run a local **test-only** PostgreSQL instance:
+تست پیش‌فرض از SQLite استفاده می‌کند و دو تست هم‌زمانی PostgreSQL را skip می‌کند. روش اجرای کامل با PostgreSQL و هر سه validator در [راهنمای توسعه](docs/DEVELOPMENT.md) آمده است. همهٔ فراخوانی‌های درگاه در تست‌ها شبیه‌سازی می‌شوند.
 
-```sh
-docker run -d --name zarinpal-test-postgres \
-  -e POSTGRES_USER=payments -e POSTGRES_DB=payments \
-  -e POSTGRES_HOST_AUTH_METHOD=trust \
-  -p 127.0.0.1:55432:5432 \
-  postgres@sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9
-docker exec zarinpal-test-postgres pg_isready -U payments -d payments
-PAYMENTS_TEST_POSTGRES=1 .venv/bin/python -m pytest -q
-docker stop zarinpal-test-postgres
-```
+| شاخه | تست موفق در آخرین اجرای محلی با PostgreSQL |
+| --- | ---: |
+| `zarinpal`، پیاده‌سازی پایه | 141 |
+| `gateway/idpay` | 185 |
+| `gateway/vandar` | 184 |
+| `gateway/nextpay` | 182 |
+| `gateway/payping` | 184 |
+| `gateway/aqayepardakht` | 190 |
 
-Wait for `pg_isready` to report accepting connections before running tests.
-If reusing this dedicated container after stopping it, use `docker start`.
-Trust authentication here is only for the disposable loopback-bound test server;
-never use it for a deployed or shared database. To use an existing test server,
-set `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, and securely `PGPASSWORD` as needed.
-The test role must be able to create a disposable test database. Tests mock gateway
-HTTP and block the real httpx transport; they never spend money.
-The GitHub Actions workflow runs the full PostgreSQL suite and validators on
-`zarinpal` pushes and pull requests targeting `master`.
+این اعداد مربوط به اجرای ۱ دسامبر ۲۰۲۶ هستند؛ نتیجهٔ اجرای بعدی را از خروجی همان اجرا یا CI بخوانید. تست‌های شبیه‌سازی‌شده، تأیید پذیرندگی یا تراکنش زنده محسوب نمی‌شوند.
 
-Run all three validators (paths shown explicitly so no shell activation is needed):
+## پرسش‌های متداول
 
-```sh
-.venv/bin/python .agents/skills/iranian-payment-gateways/scripts/validate_skill.py
-.venv/bin/python .agents/skills/iranian-payment-gateways/scripts/validate_config.py \
-  --env-file .agents/skills/iranian-payment-gateways/assets/templates/django/.env.example
-.venv/bin/python .agents/skills/iranian-payment-gateways/scripts/validate_integration.py \
-  .agents/skills/iranian-payment-gateways/assets/templates/django
-```
+### آیا نصب از master همهٔ درگاه‌ها را فعال می‌کند؟
 
-`validate_skill` reuses the vendored official OpenAI metadata validator and adds
-resource/link/syntax checks. `validate_config` accepts the actual environment or
-a simple env file without executing shell syntax or displaying values.
-`validate_integration PATH` inspects Python/JS source heuristically for payment
-components, verification, locking, tests, configuration and obvious credential
-exposure. It does not execute target code. Validators return 0 for passing checks,
-1 for findings/config errors, and argparse's 2 for invalid CLI usage. Static scans
-and structure validation cannot certify security or financial correctness.
+برای پنج درگاه اضافه، شاخهٔ همان درگاه را نصب کنید. `master` شامل آداپتور پایهٔ زرین‌پال و راهنمای انتخاب است.
 
-## Reliability and security
+### آیا این اسکیل برای Next.js بدون Django هم آداپتور دارد؟
 
-Money is integer IRR; convert trusted IRT once using `to_irr`. Never accept prices
-from a client or change a price at verification. Persist creation claims durably
-before HTTP; never retry an ambiguous create. Serialize verification/finalization
-with PostgreSQL row locks, unique authority/reference constraints and a unique
-fulfillment event. `SUCCEEDED` is terminal. A timeout, malformed response, or
-unclassified verification rejection remains `UNKNOWN` for reconciliation.
+asset اجرایی مرجع برای Python/Django است. در ترکیب Django و Next.js، فرانت‌اند آغاز پرداخت و نمایش وضعیت را انجام می‌دهد. ادغام بک‌اند دیگر نیازمند پیاده‌سازی سازگار با قرارداد درگاه است.
 
-Keep merchant credentials in backend secure configuration, DEBUG off in production,
-TLS verification on, and raw bodies/card details out of logs and APM. Admin is
-read-only. Implement host-specific throttling, order invariants, same-database
-business hooks, an idempotent outbox consumer and an operational reconciliation
-process before rollout. The reference does not provide a background worker or
-automatically configure CORS, rate limits, cookies, secrets or production deployment.
+### آیا credential واقعی برای توسعه لازم است؟
 
-## Protocol evidence and limitations
+برای تست‌های مخزن و validatorها credential واقعی لازم نیست. برای پذیرندگی عملیاتی، کلید معتبر، تأیید حساب، تنظیمات دامنه و هر محدودیت شبکه یا IP درگاه لازم است.
 
-Official Zarinpal Python and Node SDK sources were inspected at pinned commits
-on **2026-11-11**. The adapter implements v4 create/verify and 100/101 handling,
-fixed sandbox/production hosts, explicit timeouts and strict response parsing.
-Direct HTTP avoids the inspected Python SDK's test-package runtime pins, raw
-response logging and missing timeout. See `references/zarinpal-api.md` for exact
-source URLs and the compatibility assessment.
+### چرا پرداخت UNKNOWN می‌شود؟
 
-The direct documentation sites were blocked in the implementation environment.
-SDK minimum amounts disagree; the default 10,000 IRR minimum is conservative local
-policy, and the maximum is also local policy. Confirm terminal-specific limits,
-callback parameter conventions and sandbox availability against current merchant
-documentation. A 101 without a valid reference remains unresolved. No live or
-sandbox merchant transaction was executed. Do not treat mocked tests as live
-acceptance evidence or automatically deploy this reference.
+قطع ارتباط، پاسخ ناقص یا نتیجهٔ تأیید غیرقطعی ممکن است وضعیت را `UNKNOWN` کند. اطلاعات ذخیره‌شده و شواهد درگاه را تطبیق دهید. ایجاد مجدد خودکار یا فرض موفقیت، راه رفع این وضعیت نیست. [راهنمای رفع خطا](.agents/skills/iranian-payment-gateways/references/troubleshooting.md)
 
-For unknown authorities, repeated callbacks, tenfold errors and timeouts, use
-`references/troubleshooting.md`. Never resolve an error by inventing payment
-success, guessing an authority or blindly retrying creation.
+### چگونه شاخه یا نسخهٔ نصب‌شده را تغییر بدهم؟
 
-License: Apache-2.0. See LICENSE and THIRD_PARTY_NOTICES.md for the official
-validator's provenance. A second provider is future work: retain the small gateway
-contract and add independently sourced protocol evidence and contract tests;
-do not add it as part of Phase 1.
+نسخهٔ فعلی و تغییرات محلی را ثبت کنید، شاخهٔ مقصد و راهنمای آن را بررسی کنید و پس از پشتیبان‌گیری، پوشهٔ کامل اسکیل را به‌روزرسانی کنید. تغییر assetهای نصب‌شده داخل برنامه به بررسی تنظیمات، migrationها و تست برنامه نیز نیاز دارد.
+
+## محدوده و مجوز
+
+اسکیل ایجاد و تأیید پرداخت و الگوهای یکپارچه‌سازی را پوشش می‌دهد. بازپرداخت، تسویه، برداشت وجه، تقسیم پرداخت و مدیریت اشتراک دوره‌ای در آداپتورهای فعلی پیاده‌سازی نشده‌اند. برای استفادهٔ عملیاتی، محدودیت‌های پذیرندگی، نرخ درخواست، TLS، `DEBUG=False`، worker تحویل و تطبیق مالی را با نیاز برنامه بررسی کنید.
+
+کد با مجوز **Apache-2.0** منتشر شده است. منشأ validator رسمی در [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) آمده است. نشان‌های تجاری متعلق به صاحبان آن‌ها هستند؛ نمایش آن‌ها برای شناسایی درگاه‌های پشتیبانی‌شده است.
