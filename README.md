@@ -1,5 +1,7 @@
 # Iranian Payment Gateways
 
+This branch adds **PayPing (پی‌پینگ) · v3**. Set `PAYMENTS_PROVIDER=payping` and follow the [PayPing integration and protocol guide](.agents/skills/iranian-payment-gateways/references/providers/payping.md).
+
 A Codex skill for integrating Iranian hosted checkout into Python/Django applications,
 including applications with a separate Next.js frontend. Zarinpal is included by
 default. Each `gateway/<provider>` branch adds one Django adapter, its callback
