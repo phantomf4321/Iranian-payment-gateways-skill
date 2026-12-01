@@ -1,5 +1,7 @@
 # Iranian Payment Gateways
 
+This branch adds **Vandar (وندار) · IPG v3**. Set `PAYMENTS_PROVIDER=vandar` and follow the [Vandar integration and protocol guide](.agents/skills/iranian-payment-gateways/references/providers/vandar.md).
+
 A Codex skill for integrating Iranian hosted checkout into Python/Django applications,
 including applications with a separate Next.js frontend. Zarinpal is included by
 default. Each `gateway/<provider>` branch adds one Django adapter, its callback

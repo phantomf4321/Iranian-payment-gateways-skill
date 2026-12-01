@@ -1,4 +1,4 @@
 interface:
   display_name: "Iranian Payment Gateways"
-  short_description: "Integrate and audit Iranian payment gateways"
-  default_prompt: "Use $iranian-payment-gateways to integrate or audit the selected payment gateway in this project."
+  short_description: "Integrate and audit Vandar payments"
+  default_prompt: "Use $iranian-payment-gateways to integrate or audit Vandar in this project."

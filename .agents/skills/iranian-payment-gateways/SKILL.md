@@ -1,9 +1,11 @@
 ---
 name: iranian-payment-gateways
-description: Integrate, debug, test, and audit Iranian hosted payment gateways in Python/Django and Django with Next.js. Use the provider guide bundled in this checkout for initiation, callbacks, verification, and duplicate fulfillment. Supports Persian requests for اتصال درگاه پرداخت and بررسی پرداخت, including زرین‌پال.
+description: Integrate, debug, test, and audit Vandar (وندار) and Zarinpal hosted payment gateways in Python/Django and Django with Next.js. Use the provider guide bundled in this checkout for initiation, callbacks, verification, and duplicate fulfillment. Supports Persian requests for اتصال درگاه پرداخت and بررسی پرداخت, including زرین‌پال.
 ---
 
 # Iranian payment gateways
+
+This branch supports Vandar IPG v3 and Zarinpal. For Vandar, read the [provider guide](references/providers/vandar.md) and use the [configuration example](assets/templates/django/providers/examples/vandar/.env.example).
 
 ## Discover before editing
 
