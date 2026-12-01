@@ -4,8 +4,6 @@
 
 **Iranian Payment Gateways** is a Codex skill for integrating, auditing, troubleshooting and testing online payments in Python and Django projects. It covers payment creation, gateway callbacks, server-side verification and protection against duplicate order fulfillment. In Django + Next.js applications, the backend handles payment processing.
 
-The repository provides integrations for **Zarinpal, IDPay, Vandar, NextPay, PayPing and Aqaye Pardakht**, each on its designated branch. This guide on `master` is the starting point for choosing and installing an integration.
-
 [Persian guide](README.fa.md) · [Installation and usage reference](docs/USAGE.en.md) · [Apache-2.0 license](LICENSE) · [Logo sources](docs/assets/SOURCES.md)
 
 ## Choose a gateway and branch
