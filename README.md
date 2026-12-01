@@ -1,5 +1,7 @@
 # Iranian Payment Gateways
 
+This branch adds **IDPay (آیدی‌پی) · v1.1**. Set `PAYMENTS_PROVIDER=idpay` and follow the [IDPay integration and protocol guide](.agents/skills/iranian-payment-gateways/references/providers/idpay.md).
+
 A Codex skill for integrating Iranian hosted checkout into Python/Django applications,
 including applications with a separate Next.js frontend. Zarinpal is included by
 default. Each `gateway/<provider>` branch adds one Django adapter, its callback

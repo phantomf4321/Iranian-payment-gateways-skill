@@ -1,9 +1,11 @@
 ---
 name: iranian-payment-gateways
-description: Integrate, debug, test, and audit Iranian hosted payment gateways in Python/Django and Django with Next.js. Use the provider guide bundled in this checkout for initiation, callbacks, verification, and duplicate fulfillment. Supports Persian requests for اتصال درگاه پرداخت and بررسی پرداخت, including زرین‌پال.
+description: Integrate, debug, test, and audit IDPay (آیدی‌پی) and Zarinpal hosted payment gateways in Python/Django and Django with Next.js. Use the provider guide bundled in this checkout for initiation, callbacks, verification, and duplicate fulfillment. Supports Persian requests for اتصال درگاه پرداخت and بررسی پرداخت, including زرین‌پال.
 ---
 
 # Iranian payment gateways
+
+This branch supports IDPay v1.1 and Zarinpal. For IDPay, read the [provider guide](references/providers/idpay.md) and use the [configuration example](assets/templates/django/providers/examples/idpay/.env.example).
 
 ## Discover before editing
 
