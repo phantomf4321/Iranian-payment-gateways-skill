@@ -10,8 +10,29 @@ EXCLUDED = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cac
 UUID = re.compile(r"[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}\Z")
 
 
+def credential_settings():
+    names = {"ZARINPAL_MERCHANT_ID", "ACCESS_TOKEN"}
+    directory = Path(__file__).resolve().parents[1] / "assets/templates/django/providers"
+    for path in directory.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (
+                isinstance(node, ast.Assign)
+                and any(
+                    isinstance(t, ast.Name) and t.id == "credential_setting" for t in node.targets
+                )
+                and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)
+            ):
+                names.add(node.value.value)
+    return names
+
+
 def audit(root: Path) -> list[str]:
     issues = []
+    credentials = credential_settings()
+    public_keys = "|".join(
+        re.escape(key) for key in credentials | {"MERCHANT_ID", "ZARINPAL_ACCESS_TOKEN"}
+    )
     calls, definitions, literals = set(), set(), set()
     tests = 0
     if not root.is_dir():
@@ -25,7 +46,7 @@ def audit(root: Path) -> list[str]:
                 continue
             relative = path.relative_to(root)
             text = path.read_text()
-            if re.search(r"(?:NEXT_PUBLIC_|VITE_)(?:ZARINPAL_)?(?:MERCHANT_ID|ACCESS_TOKEN)", text):
+            if re.search(rf"(?:NEXT_PUBLIC_|VITE_)(?:{public_keys})\b", text):
                 issues.append(f"Potential frontend credential exposure: {relative}")
             if path.suffix != ".py":
                 continue
@@ -49,9 +70,7 @@ def audit(root: Path) -> list[str]:
                 if not is_test and isinstance(node, (ast.Assign, ast.AnnAssign)):
                     targets = node.targets if isinstance(node, ast.Assign) else [node.target]
                     value = node.value
-                    if any(
-                        isinstance(t, ast.Name) and t.id == "ZARINPAL_MERCHANT_ID" for t in targets
-                    ):
+                    if any(isinstance(t, ast.Name) and t.id in credentials for t in targets):
                         if isinstance(value, ast.Constant) and value.value:
                             issues.append(f"Hardcoded merchant setting: {relative}:{node.lineno}")
                 if not is_test and isinstance(node, ast.keyword) and node.arg == "merchant_id":
@@ -71,7 +90,7 @@ def audit(root: Path) -> list[str]:
         "durable fulfillment handoff": "FulfillmentEvent" in definitions,
         "automated payment tests": tests > 0,
         "callback configuration": "PAYMENT_CALLBACK_URL" in literals,
-        "merchant configuration": "ZARINPAL_MERCHANT_ID" in literals,
+        "merchant configuration": bool((credentials - {"ACCESS_TOKEN"}) & literals),
     }
     issues.extend(
         f"Review missing evidence: {label}" for label, present in required.items() if not present

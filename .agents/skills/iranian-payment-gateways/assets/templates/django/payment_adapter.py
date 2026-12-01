@@ -4,7 +4,7 @@ import re
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import ClassVar, Protocol
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -39,11 +39,13 @@ def parse_bool(value: object) -> bool:
         return value
     if isinstance(value, str) and value.lower() in {"true", "false"}:
         return value.lower() == "true"
-    raise ConfigurationError("ZARINPAL_SANDBOX must be explicitly true or false.")
+    raise ConfigurationError("Sandbox selection must be explicitly true or false.")
 
 
 @dataclass(frozen=True)
 class GatewayConfig:
+    credential_setting: ClassVar[str] = "ZARINPAL_MERCHANT_ID"
+    sandbox_setting: ClassVar[str] = "ZARINPAL_SANDBOX"
     merchant_id: str = field(repr=False)
     sandbox: bool
     callback_url: str
@@ -52,11 +54,14 @@ class GatewayConfig:
     min_amount: int = 10_000
     max_amount: int = 1_000_000_000_000
 
-    def __post_init__(self):
+    def validate_credential(self):
         try:
             UUID(self.merchant_id)
         except (ValueError, AttributeError, TypeError):
             raise ConfigurationError("ZARINPAL_MERCHANT_ID must be a UUID.") from None
+
+    def __post_init__(self):
+        self.validate_credential()
         if type(self.sandbox) is not bool:
             raise ConfigurationError("Sandbox selection must be boolean.")
         if self.currency != "IRR":
@@ -88,8 +93,8 @@ class GatewayConfig:
     @classmethod
     def from_mapping(cls, values: Mapping):
         return cls(
-            merchant_id=values.get("ZARINPAL_MERCHANT_ID", ""),
-            sandbox=parse_bool(values.get("ZARINPAL_SANDBOX")),
+            merchant_id=values.get(cls.credential_setting, ""),
+            sandbox=parse_bool(values.get(cls.sandbox_setting)),
             callback_url=values.get("PAYMENT_CALLBACK_URL", ""),
             currency=values.get("PAYMENT_CURRENCY", "IRR"),
             min_amount=values.get("PAYMENT_MIN_AMOUNT_IRR", 10_000),

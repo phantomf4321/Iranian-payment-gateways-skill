@@ -1,49 +1,23 @@
 # Iranian Payment Gateways
 
-A reusable Codex skill for integrating, debugging, testing and auditing Zarinpal
-payments in existing applications. **Implemented: Zarinpal.** Phase 1 prioritizes
-Python 3.12 / Django 5.2, including backends with a separate Next.js frontend.
-
-The repository provides one skill with an actionable discovery workflow, source
-references, configuration/integration validators, and executable Django reference
-assets. It does not generate a complete SaaS app. Other gateways/framework
-adapters, refunds, settlements, payouts, subscriptions and split payments are not
-implemented. Integrating an existing subscription's fulfillment is supported
-through the application's own business hook.
+A Codex skill for integrating Iranian hosted checkout into Python/Django applications,
+including applications with a separate Next.js frontend. Zarinpal is included by
+default. Each `gateway/<provider>` branch adds one Django adapter, its callback
+contract, an offline configuration example, tests, and pinned first-party evidence.
+See the [gateway guides](.agents/skills/iranian-payment-gateways/references/providers/README.md)
+and open the provider file beside that guide.
 
 ## Install and invoke
 
-Use the existing selected repository, `phantomf4321/Iranian-payment-gateways-skill`.
-The skill's name is `iranian-payment-gateways`; the existing GitHub repository has
-not been renamed. Phase 1 is distributed from **`zarinpal`**, with `master` kept
-as the unchanged baseline.
+Use the branch for the desired provider in this repository. In Codex, install
+the directory `.agents/skills/iranian-payment-gateways` from that branch, or copy
+the whole directory into the target project's `.agents/skills/` after reviewing
+existing files. In this checkout the skill is already in its discovery path.
 
-In Codex with the official skill-installer available, request:
-
-```text
-Use $skill-installer to install the skill at
-https://github.com/phantomf4321/Iranian-payment-gateways-skill/tree/zarinpal/.agents/skills/iranian-payment-gateways
-```
-
-The official installer accepts repository/path/ref selections, installs the
-directory under Codex's skills directory, and makes it available on the next
-turn. Do not install the repository root as the skill. Alternatively, clone
-the `zarinpal` branch and copy the **entire**
-`.agents/skills/iranian-payment-gateways` directory into your target project's
-`.agents/skills/` (preserve existing skills; do not overwrite one without review).
-Open that project in Codex. In this repository the project skill is already in
-its discovery path; this does not imply it is globally installed.
-
-Example invocations:
-
-```text
-Use $iranian-payment-gateways to integrate Zarinpal into this Django project.
-Use $iranian-payment-gateways to inspect and fix the payment verification flow.
-Use $iranian-payment-gateways to implement payment initiation and callback handling in my Django + Next.js application.
-Use $iranian-payment-gateways to audit duplicate payment fulfillment risks.
-Use $iranian-payment-gateways برای اتصال درگاه پرداخت زرین‌پال.
-Use $iranian-payment-gateways برای بررسی و اصلاح درگاه زرین‌پال.
-```
+For example, ask `Use $iranian-payment-gateways to integrate the gateway from this
+branch into my Django checkout` or `درگاه این شاخه را به پروژهٔ جنگو وصل کن`.
+Select the backend with the Django setting `PAYMENTS_PROVIDER`; the matching guide
+lists its credentials, units, callback method, and configuration validator command.
 
 ## Contents
 
@@ -67,6 +41,8 @@ same-database fulfillment hook, configure URLs/auth/CSRF, and review migrations.
 Templates are reference implementations, not safe to copy into every app
 unchanged. See the skill's `references/django-integration.md` for the complete
 hook contract, settings mapping and concise Next.js example.
+
+The following settings describe the default Zarinpal adapter. For other adapters use their branch guide.
 
 | Setting | Purpose |
 | --- | --- |
@@ -124,7 +100,7 @@ set `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, and securely `PGPASSWORD` as nee
 The test role must be able to create a disposable test database. Tests mock gateway
 HTTP and block the real httpx transport; they never spend money.
 The GitHub Actions workflow runs the full PostgreSQL suite and validators on
-`zarinpal` pushes and pull requests targeting `master`.
+`zarinpal` and `gateway/**` pushes and pull requests targeting `master`.
 
 Run all three validators (paths shown explicitly so no shell activation is needed):
 
@@ -161,7 +137,7 @@ business hooks, an idempotent outbox consumer and an operational reconciliation
 process before rollout. The reference does not provide a background worker or
 automatically configure CORS, rate limits, cookies, secrets or production deployment.
 
-## Protocol evidence and limitations
+## Zarinpal protocol evidence and limitations
 
 Official Zarinpal Python and Node SDK sources were inspected at pinned commits
 on **2026-11-11**. The adapter implements v4 create/verify and 100/101 handling,
@@ -183,6 +159,4 @@ For unknown authorities, repeated callbacks, tenfold errors and timeouts, use
 success, guessing an authority or blindly retrying creation.
 
 License: Apache-2.0. See LICENSE and THIRD_PARTY_NOTICES.md for the official
-validator's provenance. A second provider is future work: retain the small gateway
-contract and add independently sourced protocol evidence and contract tests;
-do not add it as part of Phase 1.
+validator's provenance.

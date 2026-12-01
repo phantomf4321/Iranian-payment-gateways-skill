@@ -69,6 +69,20 @@ def test_example_config_is_valid_but_not_live_authorization():
 
 
 @pytest.mark.parametrize(
+    "example",
+    sorted((SKILL / "assets/templates/django/providers/examples").glob("*/.env.example")),
+    ids=lambda path: path.parent.name if isinstance(path, Path) else None,
+)
+def test_hosted_example_validates_its_own_credentials(example, tmp_path):
+    result = run("validate_config.py", "--env-file", example)
+    assert result.returncode == 0, result.stdout + result.stderr
+    # The provider must not accidentally validate against the default Zarinpal settings.
+    invalid = tmp_path / ".env"
+    invalid.write_text("PAYMENTS_PROVIDER=" + example.parent.name + "\n")
+    assert run("validate_config.py", "--env-file", invalid).returncode == 1
+
+
+@pytest.mark.parametrize(
     "extra",
     [
         "ZARINPAL_MERCHANT_ID=private-invalid-value",

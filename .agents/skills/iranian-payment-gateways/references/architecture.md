@@ -1,9 +1,8 @@
 # Architecture and adaptation
 
-Phase 1 implements Zarinpal only. The skill is framework-independent orchestration
-with one executable Django 5.2/Python 3.12 reference app. Other framework adapters
-and providers are future work. Assets are adaptable reference implementations,
-not an automatically installed application or a payment certification.
+The Django 5.2 reference app shares one order and fulfillment service across hosted
+checkout transports. Zarinpal is available by default. Each gateway branch supplies
+an additional adapter and [protocol guide](providers/README.md).
 
 ## Boundaries
 
@@ -18,10 +17,11 @@ not an automatically installed application or a payment certification.
 | Views | HTTP shape, auth, methods, callback parsing; no financial truth in browser |
 
 `get_payment_status` is a local service lookup. No gateway status API is invented.
-Do not use GraphQL access tokens for the two v4 merchant operations. There is no
-provider registry or plugin loader; adding a second provider later requires
-reviewing the contract, per-provider currencies, states, uniqueness scopes, and
-contract tests first.
+Do not use GraphQL access tokens for the two v4 merchant operations. The backend selects a bundled transport using server-side
+`PAYMENTS_PROVIDER`. The invoice carries a durable attempt identifier and frozen IRR
+amount. Each transport handles its own wire units, credential format, checkout URL,
+callback and verification evidence. Provider and environment scope the database
+identifiers used to correlate returns.
 
 ## Discovery checklist
 

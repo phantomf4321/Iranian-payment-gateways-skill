@@ -1,9 +1,9 @@
 ---
 name: iranian-payment-gateways
-description: Integrate, debug, test, and audit Iranian online payments using Zarinpal (Phase 1 only), prioritizing Python/Django backends and Django with Next.js. Use for adding a secure payment gateway, payment initiation or verification, fixing Zarinpal callbacks, preventing duplicate payment fulfillment, auditing Django payments, and generating integration documentation. Support English and Persian requests including اتصال درگاه پرداخت زرین‌پال and بررسی و اصلاح درگاه زرین‌پال.
+description: Integrate, debug, test, and audit Iranian hosted payment gateways in Python/Django and Django with Next.js. Use the provider guide bundled in this checkout for initiation, callbacks, verification, and duplicate fulfillment. Supports Persian requests for اتصال درگاه پرداخت and بررسی پرداخت, including زرین‌پال.
 ---
 
-# Iranian payment gateways — Zarinpal
+# Iranian payment gateways
 
 ## Discover before editing
 
@@ -16,9 +16,9 @@ description: Integrate, debug, test, and audit Iranian online payments using Zar
    do not generate a parallel payment system or assume an order schema.
 4. Classify the task as integration, repair, audit, or documentation. For an audit,
    report evidence with file locations and severity before making unrelated changes.
-5. Support only Zarinpal. For other frameworks, apply the domain workflow and
-   explain that executable adapters here target Django; do not claim another
-   framework/provider adapter exists.
+5. Identify the selected provider and API version. Read its [hosted checkout
+   guide](references/providers/README.md) and provider-specific evidence in that directory.
+   Zarinpal is the default when no provider is configured.
 
 ## Load only relevant resources
 
@@ -53,17 +53,17 @@ description: Integrate, debug, test, and audit Iranian online payments using Zar
    creation after a timeout, crash, or malformed result.
 6. Treat callback flags as untrusted. Resolve the stored authority and environment,
    verify server-to-server with the frozen price, validate the result, and persist
-   success atomically with fulfillment intent. Treat `101` as already verified
+   success atomically with fulfillment intent. For Zarinpal, treat `101` as already verified
    only with adequate local association and valid reference evidence.
 7. Serialize finalization with database locks and uniqueness constraints. Keep
    same-database business writes in the finalization transaction. Use a durable
    outbox and a consumer idempotency key for external effects; do not claim
    exactly-once network delivery from a local transaction.
 8. Preserve `UNKNOWN` for ambiguous outcomes. Never change `SUCCEEDED` back to
-   pending/failed, invent a reference, mark success from HTTP 200, or trust a
+   pending/failed, invent a reference, mark success from HTTP status alone, or trust a
    frontend success flag. Do not add refunds, payouts, or other Phase 2 operations.
 9. Keep initiation authenticated, authorized, and CSRF-protected as appropriate.
-   Use a narrow GET callback without requiring browser CSRF tokens. Make status
+   Accept only the selected provider’s documented callback method and fields. Make status
    retrieval private and use only fixed, trusted return destinations.
 10. Add bounded transport timeouts, safe verification retries, sanitized errors,
     and rate limiting through the target app's existing infrastructure.

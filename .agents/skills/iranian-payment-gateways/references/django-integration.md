@@ -22,6 +22,8 @@ the same database. Use PostgreSQL for the demonstrated locking semantics.
 
 ## Configuration
 
+For a provider branch use its [hosted checkout guide](providers/README.md) and named callback. The settings below are for Zarinpal.
+
 The template does not load `.env` automatically. Use the host project's settings
 loader. Map these variables to Django settings; parse booleans explicitly:
 

@@ -15,8 +15,9 @@ from .exceptions import (
     PaymentConflict,
     UnknownPayment,
 )
+from .hosted import GatewayReturn, HostedGateway, Invoice, ZarinpalCheckout
 from .models import FulfillmentEvent, Payment, PaymentAttempt, Status, transition
-from .payment_adapter import PaymentGateway, validate_authority
+from .payment_adapter import PaymentGateway
 
 logger = logging.getLogger(__name__)
 
@@ -32,11 +33,12 @@ class OrderSnapshot:
 class PaymentService:
     def __init__(
         self,
-        gateway: PaymentGateway,
+        gateway: PaymentGateway | HostedGateway,
         order_loader: Callable,
         fulfill: Callable | None = None,
     ):
         self.gateway = gateway
+        self.checkout = gateway if isinstance(gateway, HostedGateway) else ZarinpalCheckout(gateway)
         self.order_loader = order_loader
         self.fulfill = fulfill  # Same-DB writes only. External I/O belongs in the outbox consumer.
 
@@ -61,15 +63,21 @@ class PaymentService:
             self.gateway.validate_amount(order.amount, order.currency)
             payment, _ = Payment.objects.get_or_create(
                 order_reference=order.reference,
-                defaults={"owner": user, "amount": order.amount, "sandbox": self.gateway.sandbox},
+                defaults={
+                    "owner": user,
+                    "amount": order.amount,
+                    "sandbox": self.gateway.sandbox,
+                    "provider": self.checkout.name,
+                },
             )
             payment = Payment.objects.select_for_update().get(pk=payment.pk)
             if payment.owner_id != user.pk:
                 raise AccessDenied("Order access denied.")
-            if (payment.amount, payment.currency, payment.sandbox) != (
+            if (payment.amount, payment.currency, payment.sandbox, payment.provider) != (
                 order.amount,
                 order.currency,
                 self.gateway.sandbox,
+                self.checkout.name,
             ):
                 raise PaymentConflict("An existing payment has a different price or environment.")
             attempt = payment.attempts.order_by("-initiated_at", "-id").first()
@@ -86,14 +94,12 @@ class PaymentService:
             payment.failure_code = None
             payment.failure_message = ""
             payment.save()
-            attempt = PaymentAttempt.objects.create(payment=payment)
+            attempt = PaymentAttempt.objects.create(
+                payment=payment, provider=payment.provider, sandbox=payment.sandbox
+            )
         # Claim is committed before HTTP; a lost response must not create a second charge.
         try:
-            result = self.gateway.create_payment(
-                amount=payment.amount,
-                currency=payment.currency,
-                description=f"Payment {payment.pk}",
-            )
+            result = self.checkout.create_payment(self.invoice(payment, attempt))
         except (GatewayRejected, GatewayUncertain) as error:
             with transaction.atomic():
                 payment = Payment.objects.select_for_update().get(pk=payment.pk)
@@ -112,21 +118,34 @@ class PaymentService:
             payment = Payment.objects.select_for_update().get(pk=payment.pk)
             attempt = PaymentAttempt.objects.get(pk=attempt.pk)
             attempt.gateway_authority = result.authority
+            attempt.redirect_url = result.redirect_url
             transition(attempt, Status.PENDING)
             transition(payment, Status.PENDING)
             attempt.save()
             payment.save()
         return payment
 
+    @staticmethod
+    def invoice(payment, attempt):
+        return Invoice(attempt.pk.hex, payment.amount, payment.currency, f"Payment {payment.pk}")
+
     def verify_callback(self, *, authority: str, callback_status: str) -> Payment:
-        validate_authority(authority)
-        if callback_status not in {"OK", "NOK"}:
-            raise InvalidPayment("Status must be OK or NOK.")
+        return self.verify_return(GatewayReturn(authority, callback_status))
+
+    def verify_return(self, returned: GatewayReturn) -> Payment:
+        authority = self.checkout.validate_authority(returned.authority)
+        if returned.status not in {"OK", "NOK"}:
+            raise InvalidPayment("Invalid callback status.")
+        attempts = PaymentAttempt.objects.filter(
+            gateway_authority=authority, provider=self.checkout.name
+        )
         try:
-            known_attempt = PaymentAttempt.objects.select_related("payment__owner").get(
-                gateway_authority=authority
+            known_attempt = attempts.select_related("payment__owner").get(
+                sandbox=self.gateway.sandbox
             )
         except PaymentAttempt.DoesNotExist:
+            if attempts.exists():
+                raise PaymentConflict("Verification environment differs from creation.") from None
             raise UnknownPayment("Unknown authority.") from None
         with transaction.atomic():
             # Lock order everywhere: application order, Payment, PaymentAttempt.
@@ -134,13 +153,18 @@ class PaymentService:
             self.order_loader(known_attempt.payment.owner, known_attempt.payment.order_reference)
             payment = Payment.objects.select_for_update().get(pk=known_attempt.payment_id)
             attempt = PaymentAttempt.objects.select_for_update().get(pk=known_attempt.pk)
-            if payment.sandbox != self.gateway.sandbox:
+            if (payment.sandbox, payment.provider) != (self.gateway.sandbox, self.checkout.name):
                 raise PaymentConflict("Verification environment differs from creation.")
+            invoice = self.invoice(payment, attempt)
+            if returned.order_id is not None and returned.order_id != invoice.order_id:
+                raise InvalidPayment("Callback does not match the stored invoice.")
+            if returned.amount_irr is not None and returned.amount_irr != invoice.amount:
+                raise InvalidPayment("Callback does not match the frozen amount.")
             attempt.callback_received_at = timezone.now()
             attempt.save(update_fields=["callback_received_at"])
             if payment.status == Status.SUCCEEDED:
                 return payment
-            if callback_status == "NOK":
+            if returned.status == "NOK":
                 # Untrusted cancellation is advisory; it cannot undo verification or block recovery.
                 if payment.status == Status.PENDING:
                     transition(payment, Status.CANCELED)
@@ -156,10 +180,8 @@ class PaymentService:
             attempt.save()
             try:
                 # Use frozen local amount/authority, never the client's or a mutable order price.
-                result = self.gateway.verify_payment(
-                    amount=payment.amount,
-                    currency=payment.currency,
-                    authority=attempt.gateway_authority,
+                result = self.checkout.verify_payment(
+                    invoice, attempt.gateway_authority, returned.receipt
                 )
             except (GatewayRejected, GatewayUncertain) as error:
                 # Negative verify codes are not mapped to irreversible failure without authoritative

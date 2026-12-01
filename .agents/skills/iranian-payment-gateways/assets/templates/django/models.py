@@ -48,19 +48,22 @@ class Payment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     verified_at = models.DateTimeField(null=True, blank=True)
-    reference_id = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    reference_id = models.CharField(max_length=64, null=True, blank=True)
     failure_code = models.IntegerField(null=True, blank=True)
     failure_message = models.CharField(max_length=100, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["status", "updated_at"])]
         constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "sandbox", "reference_id"], name="payment_receipt_scope"
+            ),
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0), name="payment_positive_amount"
             ),
             models.CheckConstraint(condition=models.Q(currency="IRR"), name="payment_irr_only"),
             models.CheckConstraint(
-                condition=models.Q(provider="zarinpal"), name="payment_provider"
+                condition=~models.Q(provider=""), name="payment_provider_present"
             ),
             models.CheckConstraint(
                 condition=models.Q(status__in=Status.values), name="payment_status"
@@ -76,19 +79,28 @@ class Payment(models.Model):
 class PaymentAttempt(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="attempts")
-    gateway_authority = models.CharField(max_length=36, unique=True, null=True, blank=True)
+    provider = models.CharField(max_length=16, default="zarinpal", editable=False)
+    sandbox = models.BooleanField()
+    redirect_url = models.URLField(max_length=2048, blank=True)
+    gateway_authority = models.CharField(max_length=128, null=True, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.CREATED)
     initiated_at = models.DateTimeField(auto_now_add=True)
     callback_received_at = models.DateTimeField(null=True, blank=True)
     verification_attempts = models.PositiveIntegerField(default=0)
     last_verified_at = models.DateTimeField(null=True, blank=True)
-    gateway_reference_id = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    gateway_reference_id = models.CharField(max_length=64, null=True, blank=True)
     failure_code = models.IntegerField(null=True, blank=True)
     failure_message = models.CharField(max_length=100, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["status", "initiated_at"])]
         constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "sandbox", "gateway_authority"], name="attempt_authority_scope"
+            ),
+            models.UniqueConstraint(
+                fields=["provider", "sandbox", "gateway_reference_id"], name="attempt_receipt_scope"
+            ),
             models.CheckConstraint(
                 condition=models.Q(status__in=Status.values), name="attempt_status"
             ),

@@ -1,10 +1,10 @@
 # Iranian payment gateways skill
 
 Build one reusable Codex skill under `.agents/skills/iranian-payment-gateways`.
-Phase 1 implements only Zarinpal; prioritize Django and keep transport separate
-from payment orchestration. Do not add another provider incidentally.
+Zarinpal is the default adapter. Each requested gateway belongs on its own branch.
+Prioritize Django and keep transport separate from payment orchestration.
 
-Work on `zarinpal`, based on `master`. Preserve existing work, never force push,
+Use `zarinpal` or the dedicated `gateway/<provider>` branch based on `master`. Preserve existing work, never force push,
 and never merge or push implementation to `master` automatically.
 
 Use Python 3.12+ and the pinned `requirements-dev.txt`. Keep `SKILL.md` concise;

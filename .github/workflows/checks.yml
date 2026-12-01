@@ -2,7 +2,7 @@ name: Skill and payment checks
 
 on:
   push:
-    branches: [zarinpal]
+    branches: [zarinpal, "gateway/**"]
   pull_request:
     branches: [master]
 

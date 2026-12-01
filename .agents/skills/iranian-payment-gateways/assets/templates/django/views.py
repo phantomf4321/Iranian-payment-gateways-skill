@@ -1,4 +1,4 @@
-"""Session-auth examples. Retain CSRF on initiation; callback is a narrow GET."""
+"""Session-authenticated initiation and status; gateway-specific public return endpoints."""
 
 import json
 from contextlib import contextmanager
@@ -7,8 +7,9 @@ import httpx
 
 from django.conf import settings
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import HttpResponseNotAllowed, JsonResponse
 from django.utils.module_loading import import_string
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_POST
 
@@ -20,22 +21,23 @@ from .exceptions import (
     UnknownPayment,
 )
 from .models import Status
-from .payment_adapter import GatewayConfig, ZarinpalGateway
 from .payment_service import PaymentService
+from .providers import gateway_types
 
 
 @contextmanager
 @sensitive_variables()
 def configured_service():
+    config_type, gateway_type = gateway_types(getattr(settings, "PAYMENTS_PROVIDER", "zarinpal"))
     names = (
-        "ZARINPAL_MERCHANT_ID",
-        "ZARINPAL_SANDBOX",
+        config_type.credential_setting,
+        config_type.sandbox_setting,
         "PAYMENT_CALLBACK_URL",
         "PAYMENT_CURRENCY",
         "PAYMENT_MIN_AMOUNT_IRR",
         "PAYMENT_MAX_AMOUNT_IRR",
     )
-    config = GatewayConfig.from_mapping(
+    config = config_type.from_mapping(
         {name: getattr(settings, name) for name in names if hasattr(settings, name)}
     )
     loader_path = getattr(settings, "PAYMENTS_ORDER_LOADER", "")
@@ -45,7 +47,7 @@ def configured_service():
     fulfill_path = getattr(settings, "PAYMENTS_FULFILL", "")
     fulfill = import_string(fulfill_path) if fulfill_path else None
     with httpx.Client() as client:
-        yield PaymentService(ZarinpalGateway(config, client), loader, fulfill)
+        yield PaymentService(gateway_type(config, client), loader, fulfill)
 
 
 @transaction.non_atomic_requests
@@ -64,7 +66,10 @@ def initiate(request):
             redirect_url = None
             if payment.status == Status.PENDING:
                 attempt = payment.attempts.get(status=Status.PENDING)
-                redirect_url = service.gateway.redirect_url(attempt.gateway_authority)
+                redirect_url = attempt.redirect_url
+                if not redirect_url and payment.provider == "zarinpal":
+                    # Attempts created before the hosted-checkout migration have no saved URL.
+                    redirect_url = service.gateway.redirect_url(attempt.gateway_authority)
         code = 200 if payment.status in {Status.PENDING, Status.SUCCEEDED} else 409
         return JsonResponse(
             {"payment_id": str(payment.pk), "status": payment.status, "redirect_url": redirect_url},
@@ -85,6 +90,8 @@ def initiate(request):
 @transaction.non_atomic_requests
 @require_GET
 def callback(request):
+    if getattr(settings, "PAYMENTS_PROVIDER", "zarinpal") != "zarinpal":
+        return JsonResponse({"error": "Unknown callback"}, status=404)
     try:
         if any(len(request.GET.getlist(key)) != 1 for key in ("Authority", "Status")):
             raise InvalidPayment("Missing or duplicate callback parameters.")
@@ -94,6 +101,29 @@ def callback(request):
             )
         # Public callback discloses no owner, amount, reference, or authoritative status.
         # A frontend return page retrieves status through its authenticated backend session.
+        return JsonResponse({"received": True})
+    except InvalidPayment:
+        return JsonResponse({"error": "Invalid callback"}, status=400)
+    except UnknownPayment:
+        return JsonResponse({"error": "Unknown payment"}, status=404)
+    except (PaymentConflict, AccessDenied):
+        return JsonResponse({"error": "Payment needs reconciliation"}, status=409)
+    except ConfigurationError:
+        return JsonResponse({"error": "Payment configuration unavailable"}, status=503)
+
+
+@transaction.non_atomic_requests
+@csrf_exempt
+def provider_callback(request, provider):
+    # This route receives browser returns from the selected gateway. Initiation retains CSRF.
+    if provider == "zarinpal" or provider != getattr(settings, "PAYMENTS_PROVIDER", "zarinpal"):
+        return JsonResponse({"error": "Unknown callback"}, status=404)
+    try:
+        with configured_service() as service:
+            gateway = service.gateway
+            if request.method not in gateway.callback_methods:
+                return HttpResponseNotAllowed(gateway.callback_methods)
+            service.verify_return(gateway.parse_return(request))
         return JsonResponse({"received": True})
     except InvalidPayment:
         return JsonResponse({"error": "Invalid callback"}, status=400)

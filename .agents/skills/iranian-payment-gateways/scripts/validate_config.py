@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-def load_config_class():
+def load_gateway_types():
     root = Path(__file__).resolve().parents[1] / "assets/templates/django"
     name = "_payment_config_template"
     spec = importlib.util.spec_from_file_location(
@@ -18,8 +18,8 @@ def load_config_class():
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)
-    adapter = importlib.import_module(f"{name}.payment_adapter")
-    return adapter.GatewayConfig, importlib.import_module(f"{name}.exceptions").ConfigurationError
+    providers = importlib.import_module(f"{name}.providers")
+    return providers.gateway_types, importlib.import_module(f"{name}.exceptions").ConfigurationError
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -43,7 +43,7 @@ def main() -> int:
         "--env-file", type=Path, help="Optional simple KEY=value file; never sourced as shell"
     )
     args = parser.parse_args()
-    config_class, config_error = load_config_class()
+    gateway_types, config_error = load_gateway_types()
     try:
         values = dict(os.environ) if args.env_file is None else read_env_file(args.env_file)
         for name in ("PAYMENT_MIN_AMOUNT_IRR", "PAYMENT_MAX_AMOUNT_IRR"):
@@ -52,6 +52,7 @@ def main() -> int:
                     values[name] = int(values[name])
                 except ValueError:
                     raise ValueError("Amount limits must be integer IRR") from None
+        config_class, _ = gateway_types(values.get("PAYMENTS_PROVIDER", "zarinpal"))
         config_class.from_mapping(values)
     except (config_error, OSError, ValueError) as error:
         # OSError and parser errors may contain secrets or paths; keep those diagnostics fixed.

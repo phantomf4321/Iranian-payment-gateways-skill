@@ -26,7 +26,7 @@ body tracing. No card PAN/hash, email, mobile, or bearer token is persisted here
 
 ## Endpoint controls
 
-Session-based initiation needs CSRF protection; the GET callback does not require
+Session-based initiation needs CSRF protection. The public provider callback does not require
 a browser CSRF token and must not be changed to a general CSRF-exempt mutation API.
 Use least-privilege methods, strict parameter multiplicity, small request limits,
 authenticated owner-only status, and throttling on initiation, callbacks and polling.
