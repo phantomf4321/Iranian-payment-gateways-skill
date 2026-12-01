@@ -2,7 +2,7 @@
 
 Integrate Iranian payment gateways into Python/Django applications, including a Django backend with a Next.js frontend. The skill guides repository discovery, order authorization, payment creation, callbacks, server verification, idempotent fulfillment and payment troubleshooting.
 
-[راهنمای فارسی و جدول لوگوی درگاه‌ها](../README.md)
+[راهنمای فارسی و جدول لوگوی درگاه‌ها](../README.fa.md)
 
 ## Choose a branch
 
@@ -15,7 +15,7 @@ Integrate Iranian payment gateways into Python/Django applications, including a 
 | PayPing | `gateway/payping` | v3 | `PAYPING_TOKEN`, `PAYPING_SANDBOX=false` | GET or POST `callback/payping/` |
 | Aqaye Pardakht | `gateway/aqayepardakht` | v2 JSON | `AQAYEPARDAKHT_PIN`, `AQAYEPARDAKHT_SANDBOX` | POST `callback/aqayepardakht/` |
 
-`master` contains the overview and the baseline Zarinpal implementation. Each `gateway/*` branch includes Zarinpal plus one additional provider. It does not bundle all five additional adapters. The [Persian overview](../README.md) links to each branch, its protocol evidence and its integration guide.
+`master` contains the overview and the baseline Zarinpal implementation. Each `gateway/*` branch includes Zarinpal plus one additional provider. It does not bundle all five additional adapters. The [Persian overview](../README.fa.md) links to each branch, its protocol evidence and its integration guide.
 
 In gateway branches, set the backend Django setting `PAYMENTS_PROVIDER` to the branch suffix, such as `idpay`. It defaults to `zarinpal`. The baseline `master` and `zarinpal` implementations have no provider selector. Configure one active provider per URL mount. Retain the old configuration while outstanding transactions are completed or reconciled.
 
