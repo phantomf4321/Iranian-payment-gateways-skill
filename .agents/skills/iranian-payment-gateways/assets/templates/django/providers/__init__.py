@@ -19,4 +19,7 @@ def gateway_types(name):
         if error.name != path:
             raise
         raise ConfigurationError("This checkout does not include that payment provider.") from None
-    return module.Config, module.Gateway
+    try:
+        return module.Config, module.Gateway
+    except AttributeError:
+        raise ConfigurationError("This module is not a bundled payment provider.") from None

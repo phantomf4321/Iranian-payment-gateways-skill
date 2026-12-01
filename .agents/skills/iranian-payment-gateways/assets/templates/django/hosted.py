@@ -35,13 +35,13 @@ def required_field(params, key):
 
 
 def positive_digits(value):
-    """Accept JSON integers or ASCII digit strings without accepting booleans or floats."""
+    """Canonicalize positive IDs and amounts so zero-padding cannot bypass uniqueness."""
     if type(value) not in (str, int):
         return None
     value = str(value)
     if not re.fullmatch(r"[0-9]{1,64}", value) or not int(value):
         return None
-    return value
+    return str(int(value))
 
 
 class HostedConfig(GatewayConfig):
@@ -96,7 +96,7 @@ class HostedGateway:
             if response.status_code != expected:
                 raise GatewayUncertain()
             data = response.json()
-        except (httpx.TransportError, ValueError, UnicodeError):
+        except (httpx.TransportError, ValueError, UnicodeError, RecursionError):
             raise GatewayUncertain() from None
         if not isinstance(data, dict):
             raise GatewayUncertain()
