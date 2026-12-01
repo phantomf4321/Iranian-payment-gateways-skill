@@ -1,4 +1,8 @@
-# Iranian Payment Gateways — Codex Skill
+<h1 align="center">Iranian Payment Gateways — Codex Skill</h1>
+
+<p align="center">
+  <img src="https://s6.uupload.ir/files/photo_6044210611723374931_y_l5e5y.jpg" width="200"/>
+</p>
 
 ## Integrate Iranian payment gateways with Django and Next.js
 
